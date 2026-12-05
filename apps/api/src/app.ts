@@ -4,6 +4,7 @@ import multipart from '@fastify/multipart';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import { adminDriverRoutes } from './admin/driver-routes.ts';
+import { adminOpsRoutes } from './admin/ops-routes.ts';
 import { settingsRoutes } from './admin/settings-routes.ts';
 import type { GoogleVerifier } from './auth/google.ts';
 import { registerAuth } from './auth/plugin.ts';
@@ -111,6 +112,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   paymentRoutes(app, deps, services);
   offerRoutes(app, deps, () => services.engine);
   tripRoutes(app, deps, services);
+  adminOpsRoutes(app, deps, services);
 
   return app;
 }

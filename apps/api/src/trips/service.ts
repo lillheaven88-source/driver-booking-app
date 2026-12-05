@@ -95,26 +95,39 @@ export class TripService {
   }
 
   dropout(driverId: string | null, bookingId: string, reason: string): Booking {
-    const { db, clock, notifier } = this.deps;
-    const r = getBookingRow(db, bookingId);
+    const r = getBookingRow(this.deps.db, bookingId);
     if (!r || (driverId && r.driver_id !== driverId)) throw notFound('booking_not_found');
+    const b = this.returnToMatching(r, driverId, `dropout: ${reason}`, true);
+    this.deps.notifier.adminAlert('dropout', { bookingId, driverId: r.driver_id, reason });
+    return b;
+  }
+
+  /** Admin puts an assigned booking back into matching (no dropout counted against the driver). */
+  requeue(adminId: string, bookingId: string): Booking {
+    const r = getBookingRow(this.deps.db, bookingId);
+    if (!r) throw notFound('booking_not_found');
+    return this.returnToMatching(r, adminId, 'requeued_by_admin', false);
+  }
+
+  private returnToMatching(r: BookingRow, actorId: string | null, note: string, countDropout: boolean): Booking {
+    const { db, clock, notifier } = this.deps;
     const dropped = r.driver_id;
     const b = tx(db, () => {
-      const b = transition(db, clock, notifier, bookingId, ['assigned', 'arriving'], 'requested', driverId, {
+      const b = transition(db, clock, notifier, r.id, ['assigned', 'arriving'], 'requested', actorId, {
         driver_id: null,
         assigned_at: null,
         arrived_at: null,
+        otp_attempts: 0,
         matching_started_at: clock.now(),
-      }, `dropout: ${reason}`);
+      }, note);
       if (!b) throw conflict('invalid_state');
       if (dropped) {
-        db.prepare('UPDATE driver_profiles SET dropouts = dropouts + 1 WHERE user_id = ?').run(dropped);
-        db.prepare("UPDATE booking_offers SET status = 'withdrawn' WHERE booking_id = ? AND driver_id = ?").run(bookingId, dropped);
+        if (countDropout) db.prepare('UPDATE driver_profiles SET dropouts = dropouts + 1 WHERE user_id = ?').run(dropped);
+        db.prepare("UPDATE booking_offers SET status = 'withdrawn' WHERE booking_id = ? AND driver_id = ?").run(r.id, dropped);
       }
       return b;
     });
-    notifier.adminAlert('dropout', { bookingId, driverId: dropped, reason });
-    this.matcher.start(bookingId, dropped ? [dropped] : []);
+    this.matcher.start(r.id, dropped ? [dropped] : []);
     return b;
   }
 
