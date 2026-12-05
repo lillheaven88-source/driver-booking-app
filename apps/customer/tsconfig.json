@@ -1,0 +1,4 @@
+{
+  "extends": "../../packages/web-kit/tsconfig.json",
+  "include": ["src", "test", "vite.config.ts"]
+}

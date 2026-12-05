@@ -1,0 +1,15 @@
+{
+  "name": "@dilber/customer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p . && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@dilber/shared": "*",
+    "@dilber/web-kit": "*"
+  }
+}
