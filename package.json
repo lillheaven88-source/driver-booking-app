@@ -11,12 +11,26 @@
   },
   "scripts": {
     "test": "vitest run",
-    "build": "tsc -p packages/shared --noEmit && tsc -p apps/api --noEmit",
-    "dev:api": "npm run dev -w @dilber/api"
+    "build": "tsc -p packages/shared --noEmit && tsc -p apps/api --noEmit && tsc -p packages/web-kit --noEmit",
+    "dev:api": "npm run dev -w @dilber/api",
+    "dev:customer": "npm run dev -w @dilber/customer",
+    "dev:driver": "npm run dev -w @dilber/driver",
+    "dev:admin": "npm run dev -w @dilber/admin",
+    "build:apps": "npm run build -w @dilber/customer && npm run build -w @dilber/driver && npm run build -w @dilber/admin"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   }
 }
