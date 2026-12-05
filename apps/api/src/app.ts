@@ -12,6 +12,7 @@ import { registerAuth } from './auth/plugin.ts';
 import { authRoutes } from './auth/routes.ts';
 import type { SmsSender } from './sms/sender.ts';
 import { userRoutes } from './users/routes.ts';
+import { settingsRoutes } from './admin/settings-routes.ts';
 
 export type Deps = {
   config: Config;
@@ -51,6 +52,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   app.get('/health', async () => ({ ok: true }));
   authRoutes(app, deps);
   userRoutes(app, deps);
+  settingsRoutes(app, deps);
 
   return app;
 }
