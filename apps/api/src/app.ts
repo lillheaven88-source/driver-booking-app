@@ -16,6 +16,8 @@ import type { Db } from './db/index.ts';
 import { driverRoutes } from './drivers/routes.ts';
 import type { Clock } from './lib/clock.ts';
 import { badRequest, HttpError } from './lib/errors.ts';
+import { MatchingEngine, type Timers } from './matching/engine.ts';
+import { offerRoutes } from './matching/offers-routes.ts';
 import type { Matcher } from './matching/types.ts';
 import type { PaymentGateway } from './payments/gateway.ts';
 import { paymentRoutes } from './payments/routes.ts';
@@ -33,11 +35,15 @@ export type Deps = {
   notifier: Notifier;
   /** Override the matching engine (tests). */
   matcher?: Matcher;
+  /** Override timers used by background logic (tests). */
+  timers?: Timers;
 };
 
 export type Services = {
   bookings: BookingService;
   matcher: Matcher;
+  /** The real engine (null when a test overrides the matcher). */
+  engine: MatchingEngine | null;
 };
 
 declare module 'fastify' {
@@ -100,6 +106,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   adminDriverRoutes(app, deps);
   bookingRoutes(app, deps, services);
   paymentRoutes(app, deps, services);
+  offerRoutes(app, deps, () => services.engine);
 
   return app;
 }
@@ -112,6 +119,7 @@ function createServices(deps: Deps): Services {
     stop: (id) => services.matcher.stop(id),
   };
   services.bookings = new BookingService(deps, matcherProxy);
-  services.matcher = deps.matcher ?? { start() {}, stop() {} };
+  services.engine = deps.matcher ? null : new MatchingEngine(deps, (id) => services.bookings.refundUpfront(id), deps.timers);
+  services.matcher = deps.matcher ?? services.engine!;
   return services;
 }

@@ -38,3 +38,35 @@ export class FakeNotifier {
   driverLocation(...args: any[]) { this.calls.push({ fn: 'driverLocation', args }); }
   adminAlert(...args: any[]) { this.calls.push({ fn: 'adminAlert', args }); }
 }
+
+/** Manual timers driven by a FakeClock: tick(ms) advances the clock and fires due callbacks in order. */
+export class FakeTimers {
+  private q: { id: number; at: number; fn: () => void }[] = [];
+  private seq = 0;
+  private clock: { now(): number; advance(ms: number): void };
+  constructor(clock: { now(): number; advance(ms: number): void }) {
+    this.clock = clock;
+  }
+  setTimeout(fn: () => void, ms: number) {
+    const id = ++this.seq;
+    this.q.push({ id, at: this.clock.now() + ms, fn });
+    return id;
+  }
+  clearTimeout(h: unknown) {
+    this.q = this.q.filter((t) => t.id !== h);
+  }
+  async tick(ms: number) {
+    const end = this.clock.now() + ms;
+    for (;;) {
+      this.q.sort((a, b) => a.at - b.at || a.id - b.id);
+      const next = this.q[0];
+      if (!next || next.at > end) break;
+      this.q.shift();
+      this.clock.advance(next.at - this.clock.now());
+      next.fn();
+      await new Promise((r) => setImmediate(r));
+    }
+    this.clock.advance(end - this.clock.now());
+    await new Promise((r) => setImmediate(r));
+  }
+}

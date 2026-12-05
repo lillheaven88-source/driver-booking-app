@@ -5,7 +5,7 @@ import { buildApp, type Deps } from '../src/app.ts';
 import { loadConfig, type Config } from '../src/config.ts';
 import { openDb } from '../src/db/index.ts';
 import { FakeClock } from '../src/lib/clock.ts';
-import { FakeGoogleVerifier, FakeMatcher, FakeNotifier, FakeSms } from './fakes.ts';
+import { FakeGoogleVerifier, FakeMatcher, FakeNotifier, FakeSms, FakeTimers } from './fakes.ts';
 import { MockGateway } from '../src/payments/mock.ts';
 
 /** 2026-12-05 12:00 IST */
@@ -25,9 +25,9 @@ export async function makeTestApp(opts: { config?: Partial<Config>; deps?: Parti
   const clock = new FakeClock(NOON_IST);
   const config = testConfig(opts.config);
   const db = openDb(':memory:');
-  const deps: Deps = { config, db, clock, googleVerifier: new FakeGoogleVerifier(), sms: new FakeSms(), payments: new MockGateway(), notifier: new FakeNotifier(), matcher: new FakeMatcher(), ...opts.deps } as Deps;
+  const deps: Deps = { config, db, clock, googleVerifier: new FakeGoogleVerifier(), sms: new FakeSms(), payments: new MockGateway(), notifier: new FakeNotifier(), matcher: new FakeMatcher(), timers: new FakeTimers(clock), ...opts.deps } as Deps;
   const app = await buildApp(deps);
-  return { app, deps, clock, db, config, services: app.services, payments: deps.payments as MockGateway, notifier: deps.notifier as unknown as FakeNotifier, matcher: deps.matcher as unknown as FakeMatcher };
+  return { app, deps, clock, db, config, services: app.services, payments: deps.payments as MockGateway, notifier: deps.notifier as unknown as FakeNotifier, matcher: deps.matcher as unknown as FakeMatcher, timers: deps.timers as unknown as FakeTimers };
 }
 
 let emailSeq = 0;
@@ -107,3 +107,13 @@ export async function requestedBooking(app: any, db: any, transmission = 'manual
   await mockPay(app, c.h, order.orderId);
   return { c, booking, order };
 }
+
+/** Approved driver, online at the given point with a fresh location. */
+export async function onlineDriver(app: any, db: any, at: { lat: number; lng: number }, now: number, transmissions?: string[]) {
+  const d = await approvedDriver(app, db, { transmissions });
+  db.prepare('UPDATE driver_profiles SET online=1, last_lat=?, last_lng=?, last_seen_at=? WHERE user_id=?').run(at.lat, at.lng, now, d.user.id);
+  return d;
+}
+
+/** Point `km` kilometres north of p. */
+export const north = (p: { lat: number; lng: number }, km: number) => ({ lat: p.lat + km / 111.2, lng: p.lng });
