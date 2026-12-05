@@ -112,6 +112,7 @@ export function transition(
   patch: Patch = {},
   note?: string,
 ): Booking | null {
+  const prev = db.prepare('SELECT driver_id FROM bookings WHERE id = ?').get(bookingId) as { driver_id: string | null } | undefined;
   const keys = Object.keys(patch) as (keyof Patch)[];
   const sets = ['state = ?', ...keys.map((k) => `${k} = ?`)].join(', ');
   const placeholders = from.map(() => '?').join(', ');
@@ -121,6 +122,6 @@ export function transition(
   if (res.changes === 0) return null;
   addEvent(db, clock, bookingId, to, actorId, note);
   const b = getBooking(db, bookingId)!;
-  notifier.bookingUpdated(b);
+  notifier.bookingUpdated(b, prev?.driver_id && prev.driver_id !== b.driverId ? prev.driver_id : null);
   return b;
 }

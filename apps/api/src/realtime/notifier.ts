@@ -11,7 +11,8 @@ export type OfferView = {
 };
 
 export interface Notifier {
-  bookingUpdated(b: Booking): void;
+  /** prevDriverId: the driver unassigned by this change (so they hear about it too). */
+  bookingUpdated(b: Booking, prevDriverId?: string | null): void;
   offerNew(driverId: string, offer: OfferView): void;
   offerWithdrawn(driverId: string, bookingId: string): void;
   driverLocation(bookingId: string, lat: number, lng: number): void;
@@ -25,3 +26,23 @@ export const noopNotifier: Notifier = {
   driverLocation() {},
   adminAlert() {},
 };
+
+/** Forwards to a target set later (the socket notifier exists only after the HTTP server starts). */
+export class RelayNotifier implements Notifier {
+  target: Notifier = noopNotifier;
+  bookingUpdated(b: Booking, prevDriverId?: string | null) {
+    this.target.bookingUpdated(b, prevDriverId);
+  }
+  offerNew(driverId: string, offer: OfferView) {
+    this.target.offerNew(driverId, offer);
+  }
+  offerWithdrawn(driverId: string, bookingId: string) {
+    this.target.offerWithdrawn(driverId, bookingId);
+  }
+  driverLocation(bookingId: string, lat: number, lng: number) {
+    this.target.driverLocation(bookingId, lat, lng);
+  }
+  adminAlert(kind: string, payload: object) {
+    this.target.adminAlert(kind, payload);
+  }
+}

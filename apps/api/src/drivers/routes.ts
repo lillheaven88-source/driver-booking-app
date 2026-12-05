@@ -5,6 +5,7 @@ import { me, requireRole } from '../auth/plugin.ts';
 import { badRequest } from '../lib/errors.ts';
 import { requireVerifiedPhone } from '../users/routes.ts';
 import { DOC_KINDS, saveDocument, type DocKind } from './docs-store.ts';
+import { setOnline } from './presence.ts';
 import { getProfileRow, profileView, refreshCompleteness } from './profile.ts';
 
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
@@ -47,5 +48,16 @@ export function driverRoutes(app: FastifyInstance, deps: Deps) {
     saveDocument(deps, id, kind, file.mimetype, buf);
     refreshCompleteness(deps.db, id);
     return profileView(deps.db, getProfileRow(deps.db, id)!);
+  });
+
+  const OnlineBody = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).partial();
+  app.post('/driver/online', { preHandler: requireRole('driver') }, async (req) => {
+    const b = OnlineBody.parse(req.body ?? {});
+    setOnline(deps, me(req).id, true, b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : undefined);
+    return { online: true };
+  });
+  app.post('/driver/offline', { preHandler: requireRole('driver') }, async (req) => {
+    setOnline(deps, me(req).id, false);
+    return { online: false };
   });
 }
