@@ -1,0 +1,29 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildApp, type Deps } from '../src/app.ts';
+import { loadConfig, type Config } from '../src/config.ts';
+import { openDb } from '../src/db/index.ts';
+import { FakeClock } from '../src/lib/clock.ts';
+
+/** 2026-12-05 12:00 IST */
+export const NOON_IST = Date.UTC(2026, 11, 5, 12, 0) - 330 * 60_000;
+
+export function testConfig(overrides: Partial<Config> = {}): Config {
+  return {
+    ...loadConfig({ NODE_ENV: 'test' }),
+    docsDir: mkdtempSync(join(tmpdir(), 'dilber-docs-')),
+    docsEncKeyHex: 'a'.repeat(64),
+    adminEmails: ['ops@dilber.test'],
+    ...overrides,
+  };
+}
+
+export async function makeTestApp(opts: { config?: Partial<Config>; deps?: Partial<Deps> } = {}) {
+  const clock = new FakeClock(NOON_IST);
+  const config = testConfig(opts.config);
+  const db = openDb(':memory:');
+  const deps: Deps = { config, db, clock, ...opts.deps } as Deps;
+  const app = await buildApp(deps);
+  return { app, deps, clock, db, config };
+}
