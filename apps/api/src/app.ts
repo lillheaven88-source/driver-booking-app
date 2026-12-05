@@ -7,11 +7,15 @@ import type { Config } from './config.ts';
 import type { Db } from './db/index.ts';
 import type { Clock } from './lib/clock.ts';
 import { HttpError } from './lib/errors.ts';
+import type { GoogleVerifier } from './auth/google.ts';
+import { registerAuth } from './auth/plugin.ts';
+import { authRoutes } from './auth/routes.ts';
 
 export type Deps = {
   config: Config;
   db: Db;
   clock: Clock;
+  googleVerifier: GoogleVerifier;
 };
 
 export async function buildApp(deps: Deps): Promise<FastifyInstance> {
@@ -40,7 +44,9 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   });
   app.setNotFoundHandler((_req, reply) => reply.status(404).send({ code: 'not_found' }));
 
+  registerAuth(app, deps);
   app.get('/health', async () => ({ ok: true }));
+  authRoutes(app, deps);
 
   return app;
 }
