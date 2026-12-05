@@ -5,7 +5,8 @@ import { buildApp, type Deps } from '../src/app.ts';
 import { loadConfig, type Config } from '../src/config.ts';
 import { openDb } from '../src/db/index.ts';
 import { FakeClock } from '../src/lib/clock.ts';
-import { FakeGoogleVerifier, FakeSms } from './fakes.ts';
+import { FakeGoogleVerifier, FakeMatcher, FakeNotifier, FakeSms } from './fakes.ts';
+import { MockGateway } from '../src/payments/mock.ts';
 
 /** 2026-12-05 12:00 IST */
 export const NOON_IST = Date.UTC(2026, 11, 5, 12, 0) - 330 * 60_000;
@@ -24,9 +25,9 @@ export async function makeTestApp(opts: { config?: Partial<Config>; deps?: Parti
   const clock = new FakeClock(NOON_IST);
   const config = testConfig(opts.config);
   const db = openDb(':memory:');
-  const deps: Deps = { config, db, clock, googleVerifier: new FakeGoogleVerifier(), sms: new FakeSms(), ...opts.deps } as Deps;
+  const deps: Deps = { config, db, clock, googleVerifier: new FakeGoogleVerifier(), sms: new FakeSms(), payments: new MockGateway(), notifier: new FakeNotifier(), matcher: new FakeMatcher(), ...opts.deps } as Deps;
   const app = await buildApp(deps);
-  return { app, deps, clock, db, config };
+  return { app, deps, clock, db, config, services: app.services, payments: deps.payments as MockGateway, notifier: deps.notifier as unknown as FakeNotifier, matcher: deps.matcher as unknown as FakeMatcher };
 }
 
 let emailSeq = 0;
@@ -76,4 +77,33 @@ export async function approvedDriver(app: any, db: any, opts: { email?: string; 
   }
   db.prepare("UPDATE driver_profiles SET approval_status='approved' WHERE user_id=?").run(d.user.id);
   return d;
+}
+
+export const MG_ROAD = { lat: 12.9756, lng: 77.6066 };
+
+export async function customerWithCar(app: any, db: any, transmission = 'manual') {
+  const c = await verifiedCustomer(app, db);
+  const car = (await app.inject({ method: 'POST', url: '/cars', headers: c.h, payload: { make: 'Maruti', model: 'Swift', regNo: 'KA01AB1234', transmission } })).json();
+  return { ...c, car };
+}
+
+export async function createBooking(app: any, c: { h: any; car: any }, extra: Record<string, unknown> = {}) {
+  return app.inject({
+    method: 'POST',
+    url: '/bookings',
+    headers: c.h,
+    payload: { carId: c.car.id, ...MG_ROAD, address: 'MG Road, Bengaluru', hours: 2, ...extra },
+  });
+}
+
+export async function mockPay(app: any, h: any, orderId: string) {
+  return app.inject({ method: 'POST', url: '/payments/mock-pay', headers: h, payload: { orderId } });
+}
+
+/** Customer with car + a paid (requested) booking. */
+export async function requestedBooking(app: any, db: any, transmission = 'manual') {
+  const c = await customerWithCar(app, db, transmission);
+  const { booking, order } = (await createBooking(app, c)).json();
+  await mockPay(app, c.h, order.orderId);
+  return { c, booking, order };
 }

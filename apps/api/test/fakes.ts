@@ -15,3 +15,26 @@ export class FakeSms {
     this.sent.push({ phone, text });
   }
 }
+
+export class FakeMatcher {
+  starts: { bookingId: string; exclude: string[] }[] = [];
+  stops: string[] = [];
+  start(bookingId: string, exclude: string[] = []) {
+    this.starts.push({ bookingId, exclude });
+  }
+  stop(bookingId: string) {
+    this.stops.push(bookingId);
+  }
+}
+
+export class FakeNotifier {
+  calls: { fn: string; args: any[] }[] = [];
+  of(fn: string) {
+    return this.calls.filter((c) => c.fn === fn).map((c) => c.args);
+  }
+  bookingUpdated(...args: any[]) { this.calls.push({ fn: 'bookingUpdated', args }); }
+  offerNew(...args: any[]) { this.calls.push({ fn: 'offerNew', args }); }
+  offerWithdrawn(...args: any[]) { this.calls.push({ fn: 'offerWithdrawn', args }); }
+  driverLocation(...args: any[]) { this.calls.push({ fn: 'driverLocation', args }); }
+  adminAlert(...args: any[]) { this.calls.push({ fn: 'adminAlert', args }); }
+}
