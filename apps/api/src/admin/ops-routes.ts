@@ -57,6 +57,11 @@ export function adminOpsRoutes(app: FastifyInstance, deps: Deps, services: Servi
     bookingView(deps, services.trips.requeue(me(req).id, req.params.id), me(req)),
   );
 
+  app.post<P>('/admin/refunds/:id/retry', { preHandler: pre }, async (req) => {
+    await services.bookings.retryRefund(req.params.id);
+    return deps.db.prepare('SELECT id, payment_id AS paymentId, refund_id AS refundId, amount_paise AS amountPaise FROM refunds WHERE id = ?').get(req.params.id);
+  });
+
   app.get('/admin/drivers/online', { preHandler: pre }, async () =>
     deps.db
       .prepare(

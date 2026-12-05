@@ -2,6 +2,7 @@ import type { Role } from '@dilber/shared';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { Deps } from '../app.ts';
+import { devToolsEnabled } from '../config.ts';
 import { tx } from '../db/index.ts';
 import { conflict, notFound, unauthorized } from '../lib/errors.ts';
 import { newId } from '../lib/ids.ts';
@@ -56,7 +57,7 @@ export function authRoutes(app: FastifyInstance, deps: Deps) {
   });
 
   app.post('/auth/dev-login', async (req, reply) => {
-    if (deps.config.nodeEnv === 'production') throw notFound();
+    if (!devToolsEnabled(deps.config, deps.payments.mode)) throw notFound();
     const body = DevLoginBody.parse(req.body);
     const identity = { sub: `dev:${body.email}`, email: body.email, name: body.email.split('@')[0]!, picture: null };
     const user = upsertUser(deps, identity, body.role === 'admin' ? 'customer' : body.role);

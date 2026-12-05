@@ -24,12 +24,13 @@ const deps: Deps = {
 };
 
 const app = await buildApp(deps);
-await app.listen({ port: config.port, host: '127.0.0.1' });
 const rt = attachRealtime(app.server, deps);
 relay.target = rt.notifier;
 
+// Recover before accepting traffic, so boot-time webhooks can't race the cleanup.
 const recovered = await recoverOnBoot(deps, app.services);
-if (recovered) app.log.warn(`marked ${recovered} in-flight booking(s) unmatched after restart`);
+if (recovered) console.warn(`marked ${recovered} in-flight booking(s) unmatched after restart`);
+await app.listen({ port: config.port, host: '127.0.0.1' });
 
 const sweep = setInterval(() => {
   try {

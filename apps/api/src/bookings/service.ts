@@ -96,19 +96,33 @@ export class BookingService {
     const result = tx(db, () => {
       const p = db.prepare('SELECT * FROM payments WHERE order_id = ?').get(orderId) as PaymentRow | undefined;
       if (!p) throw notFound('order_not_found');
-      if (p.status === 'captured') return { booking: getBooking(db, p.booking_id)!, action: 'none' as const };
+      if (p.status === 'captured') return { booking: getBooking(db, p.booking_id)!, action: 'none' as const, paymentRowId: p.id };
+      const wasVoided = p.status === 'failed';
       db.prepare("UPDATE payments SET status = 'captured', payment_id = ? WHERE id = ?").run(paymentId, p.id);
       if (p.kind === 'upfront') {
         const b = transition(db, clock, notifier, p.booking_id, ['pending_payment'], 'requested', null, {
           matching_started_at: clock.now(),
         });
-        return b ? { booking: b, action: 'match' as const } : { booking: getBooking(db, p.booking_id)!, action: 'refund' as const };
+        return b
+          ? { booking: b, action: 'match' as const, paymentRowId: p.id }
+          : { booking: getBooking(db, p.booking_id)!, action: 'refund_upfront' as const, paymentRowId: p.id };
       }
-      const b = transition(db, clock, notifier, p.booking_id, ['awaiting_payment'], 'completed', null, { extra_due_paise: 0 });
-      return { booking: b ?? getBooking(db, p.booking_id)!, action: 'none' as const };
+      // Extra charge: only an order matching the amount currently due may settle it.
+      const row = getBookingRow(db, p.booking_id)!;
+      const current = !wasVoided && row.state === 'awaiting_payment' && row.extra_due_paise === p.amount_paise;
+      const b = current
+        ? transition(db, clock, notifier, p.booking_id, ['awaiting_payment'], 'completed', null, { extra_due_paise: 0 })
+        : null;
+      return b
+        ? { booking: b, action: 'none' as const, paymentRowId: p.id }
+        : { booking: getBooking(db, p.booking_id)!, action: 'refund_stale_extra' as const, paymentRowId: p.id };
     });
     if (result.action === 'match') this.matcher.start(result.booking.id);
-    if (result.action === 'refund') await this.refundUpfront(result.booking.id);
+    if (result.action === 'refund_upfront') await this.refundUpfront(result.booking.id);
+    if (result.action === 'refund_stale_extra') {
+      await this.refundPayment(result.paymentRowId);
+      notifier.adminAlert('stale_extra_payment_refunded', { bookingId: result.booking.id, orderId });
+    }
     return result.booking;
   }
 
@@ -139,15 +153,22 @@ export class BookingService {
 
   /** Refunds the captured upfront payment in full, at most once. */
   async refundUpfront(bookingId: string): Promise<void> {
-    const { db, clock, payments } = this.deps;
+    const p = this.deps.db
+      .prepare("SELECT id FROM payments WHERE booking_id = ? AND kind = 'upfront' AND status = 'captured'")
+      .get(bookingId) as { id: string } | undefined;
+    if (p) await this.refundPayment(p.id);
+  }
+
+  /** Refunds a captured payment in full, at most once (a refunds row is reserved before the gateway call). */
+  async refundPayment(paymentRowId: string): Promise<void> {
+    const { db, clock } = this.deps;
     const p = db
       .prepare(
-        `SELECT p.* FROM payments p WHERE p.booking_id = ? AND p.kind = 'upfront' AND p.status = 'captured'
+        `SELECT p.* FROM payments p WHERE p.id = ? AND p.status = 'captured' AND p.payment_id IS NOT NULL
          AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.payment_id)`,
       )
-      .get(bookingId) as PaymentRow | undefined;
+      .get(paymentRowId) as PaymentRow | undefined;
     if (!p || !p.payment_id) return;
-    // Reserve the refund row first so concurrent callers can't double-refund.
     const rowId = newId('rfd');
     db.prepare("INSERT INTO refunds (id, payment_id, refund_id, amount_paise, created_at) VALUES (?, ?, 'pending', ?, ?)").run(
       rowId,
@@ -155,12 +176,30 @@ export class BookingService {
       p.amount_paise,
       clock.now(),
     );
+    await this.sendRefund(rowId, p.booking_id, p.payment_id, p.amount_paise);
+  }
+
+  /** Retries a refund that failed or was left unconfirmed by a crash. */
+  async retryRefund(refundRowId: string): Promise<void> {
+    const { db } = this.deps;
+    const r = db.prepare('SELECT * FROM refunds WHERE id = ?').get(refundRowId) as
+      | { id: string; payment_id: string; refund_id: string; amount_paise: number }
+      | undefined;
+    if (!r) throw notFound('refund_not_found');
+    const claimed = db.prepare("UPDATE refunds SET refund_id = 'pending' WHERE id = ? AND refund_id = 'failed'").run(r.id);
+    if (claimed.changes === 0) throw conflict('refund_not_retryable');
+    const p = db.prepare('SELECT booking_id FROM payments WHERE payment_id = ?').get(r.payment_id) as { booking_id: string } | undefined;
+    await this.sendRefund(r.id, p?.booking_id ?? null, r.payment_id, r.amount_paise);
+  }
+
+  private async sendRefund(rowId: string, bookingId: string | null, paymentId: string, amountPaise: number) {
+    const { db, payments } = this.deps;
     try {
-      const r = await payments.refund(p.payment_id, p.amount_paise);
+      const r = await payments.refund(paymentId, amountPaise);
       db.prepare('UPDATE refunds SET refund_id = ? WHERE id = ?').run(r.refundId, rowId);
     } catch (e) {
       db.prepare("UPDATE refunds SET refund_id = 'failed' WHERE id = ?").run(rowId);
-      this.deps.notifier.adminAlert('refund_failed', { bookingId, paymentId: p.payment_id, error: String(e) });
+      this.deps.notifier.adminAlert('refund_failed', { refundRowId: rowId, bookingId, paymentId, error: String(e) });
     }
   }
 }

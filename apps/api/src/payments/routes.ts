@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Deps, Services } from '../app.ts';
 import { requireRole } from '../auth/plugin.ts';
+import { devToolsEnabled } from '../config.ts';
 import { badRequest, notFound } from '../lib/errors.ts';
 
 const VerifyBody = z.object({ orderId: z.string(), paymentId: z.string(), signature: z.string() });
@@ -31,7 +32,7 @@ export function paymentRoutes(app: FastifyInstance, deps: Deps, services: Servic
   });
 
   app.post('/payments/mock-pay', async (req) => {
-    if (deps.payments.mode !== 'mock' || deps.config.nodeEnv === 'production') throw notFound();
+    if (!devToolsEnabled(deps.config, deps.payments.mode)) throw notFound();
     const { orderId } = z.object({ orderId: z.string() }).parse(req.body);
     const n = (deps.db.prepare("SELECT count(*) AS n FROM payments WHERE status = 'captured'").get() as { n: number }).n;
     const booking = await services.bookings.confirmPayment(orderId, `pay_mock_${n + 1}`);

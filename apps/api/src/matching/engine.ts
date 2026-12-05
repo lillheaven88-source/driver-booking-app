@@ -93,7 +93,8 @@ export class MatchingEngine implements Matcher {
            AND p.last_seen_at >= ? AND p.last_lat IS NOT NULL
            AND (',' || p.transmissions || ',') LIKE ?
            AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.driver_id = p.user_id AND b.state IN ('assigned','arriving','in_progress'))
-           AND NOT EXISTS (SELECT 1 FROM booking_offers o WHERE o.driver_id = p.user_id AND o.status = 'pending')`,
+           AND NOT EXISTS (SELECT 1 FROM booking_offers o JOIN bookings ob ON ob.id = o.booking_id
+                           WHERE o.driver_id = p.user_id AND o.status = 'pending' AND ob.state = 'requested')`,
       )
       .all(this.deps.clock.now() - staleSec * 1000, `%,${car?.transmission ?? ''},%`) as Candidate[];
     return rows.filter((r) => !s.exclude.has(r.user_id));

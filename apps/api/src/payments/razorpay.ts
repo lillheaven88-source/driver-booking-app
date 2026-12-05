@@ -15,15 +15,16 @@ export class RazorpayGateway implements PaymentGateway {
   private webhookSecret: string;
   private client: InstanceType<typeof Razorpay>;
 
-  constructor(keyId: string, keySecret: string, webhookSecret: string) {
+  constructor(keyId: string, keySecret: string, webhookSecret: string, client?: InstanceType<typeof Razorpay>) {
     this.keyId = keyId;
     this.keySecret = keySecret;
     this.webhookSecret = webhookSecret;
-    this.client = new Razorpay({ key_id: keyId, key_secret: keySecret });
+    this.client = client ?? new Razorpay({ key_id: keyId, key_secret: keySecret });
   }
 
   async createOrder(amountPaise: number, receipt: string) {
-    const o = await this.client.orders.create({ amount: amountPaise, currency: 'INR', receipt });
+    // Auto-capture: otherwise authorized payments are auto-refunded by Razorpay after a few days.
+    const o = await this.client.orders.create({ amount: amountPaise, currency: 'INR', receipt, payment_capture: true });
     return { orderId: o.id };
   }
 
