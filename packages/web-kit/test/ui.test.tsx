@@ -69,3 +69,11 @@ test('ConfirmDialog keeps focus in a field while the parent re-renders', async (
   await userEvent.keyboard('Blurry');
   expect(screen.getByLabelText('reason')).toHaveValue('Blurry');
 });
+
+test('OtpInput accepts a whole code pasted or autofilled into the first box', async () => {
+  const onComplete = vi.fn();
+  render(<OtpInput length={4} onComplete={onComplete} />);
+  await userEvent.click(screen.getAllByRole('textbox')[0]!);
+  await userEvent.paste('4827');
+  expect(onComplete).toHaveBeenCalledWith('4827');
+});

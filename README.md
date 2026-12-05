@@ -32,10 +32,13 @@ npm run build                              # type-check
 In three more terminals, start the apps (each proxies `/api` to the API on port 4000):
 
 ```bash
-npm run dev:customer   # http://localhost:5173
-npm run dev:driver     # http://localhost:5174
-npm run dev:admin      # http://localhost:5175
+npm run dev:customer   # http://customer.localhost:5173
+npm run dev:driver     # http://driver.localhost:5174
+npm run dev:admin      # http://admin.localhost:5175
 ```
+
+Open each app on its own `*.localhost` name as above: browsers share cookies across ports on plain
+`localhost`, so using `localhost:5173` and `localhost:5174` together would mix up the sign-ins.
 
 Local walkthrough: sign in to each app with the developer login (any email). Phone codes are printed in the
 API terminal. In the driver app tick **Use test location** before going online. Approve the driver in the
