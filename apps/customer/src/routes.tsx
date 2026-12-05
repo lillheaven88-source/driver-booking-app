@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react';
+import { BookScreen } from './screens/BookScreen.tsx';
 
-/** Screens added by later tasks (book, live booking, history). */
-export const routes: Record<string, ReactNode> = {};
+/** Screens beyond the shell (cars lives in App). */
+export const routes: Record<string, ReactNode> = {
+  '/': <BookScreen />,
+};
