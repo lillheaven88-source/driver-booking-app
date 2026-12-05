@@ -1,0 +1,22 @@
+{
+  "name": "dilber",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "tsc -p packages/shared --noEmit && tsc -p apps/api --noEmit",
+    "dev:api": "npm run dev -w @dilber/api"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
