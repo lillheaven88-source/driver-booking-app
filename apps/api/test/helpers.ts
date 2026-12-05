@@ -117,3 +117,12 @@ export async function onlineDriver(app: any, db: any, at: { lat: number; lng: nu
 
 /** Point `km` kilometres north of p. */
 export const north = (p: { lat: number; lng: number }, km: number) => ({ lat: p.lat + km / 111.2, lng: p.lng });
+
+/** A requested booking assigned to a fresh approved, online driver (bypasses matching). */
+export async function assignedBooking(app: any, db: any, now: number) {
+  const r = await requestedBooking(app, db);
+  const d = await onlineDriver(app, db, MG_ROAD, now);
+  db.prepare("UPDATE bookings SET state='assigned', driver_id=?, assigned_at=? WHERE id=?").run(d.user.id, now, r.booking.id);
+  const otp = (db.prepare('SELECT otp FROM bookings WHERE id=?').get(r.booking.id) as { otp: string }).otp;
+  return { ...r, d, otp };
+}

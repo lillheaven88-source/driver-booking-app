@@ -23,6 +23,8 @@ import type { PaymentGateway } from './payments/gateway.ts';
 import { paymentRoutes } from './payments/routes.ts';
 import type { Notifier } from './realtime/notifier.ts';
 import type { SmsSender } from './sms/sender.ts';
+import { tripRoutes } from './trips/routes.ts';
+import { TripService } from './trips/service.ts';
 import { userRoutes } from './users/routes.ts';
 
 export type Deps = {
@@ -44,6 +46,7 @@ export type Services = {
   matcher: Matcher;
   /** The real engine (null when a test overrides the matcher). */
   engine: MatchingEngine | null;
+  trips: TripService;
 };
 
 declare module 'fastify' {
@@ -107,6 +110,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   bookingRoutes(app, deps, services);
   paymentRoutes(app, deps, services);
   offerRoutes(app, deps, () => services.engine);
+  tripRoutes(app, deps, services);
 
   return app;
 }
@@ -119,6 +123,7 @@ function createServices(deps: Deps): Services {
     stop: (id) => services.matcher.stop(id),
   };
   services.bookings = new BookingService(deps, matcherProxy);
+  services.trips = new TripService(deps, matcherProxy);
   services.engine = deps.matcher ? null : new MatchingEngine(deps, (id) => services.bookings.refundUpfront(id), deps.timers);
   services.matcher = deps.matcher ?? services.engine!;
   return services;
