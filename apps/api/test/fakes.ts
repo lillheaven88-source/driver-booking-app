@@ -8,3 +8,10 @@ export class FakeGoogleVerifier implements GoogleVerifier {
     return { sub: m[1]!, email: m[2]!, name: m[2]!.split('@')[0]!, picture: null };
   }
 }
+
+export class FakeSms {
+  sent: { phone: string; text: string }[] = [];
+  async send(phone: string, text: string) {
+    this.sent.push({ phone, text });
+  }
+}

@@ -10,12 +10,15 @@ import { HttpError } from './lib/errors.ts';
 import type { GoogleVerifier } from './auth/google.ts';
 import { registerAuth } from './auth/plugin.ts';
 import { authRoutes } from './auth/routes.ts';
+import type { SmsSender } from './sms/sender.ts';
+import { userRoutes } from './users/routes.ts';
 
 export type Deps = {
   config: Config;
   db: Db;
   clock: Clock;
   googleVerifier: GoogleVerifier;
+  sms: SmsSender;
 };
 
 export async function buildApp(deps: Deps): Promise<FastifyInstance> {
@@ -47,6 +50,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   registerAuth(app, deps);
   app.get('/health', async () => ({ ok: true }));
   authRoutes(app, deps);
+  userRoutes(app, deps);
 
   return app;
 }
