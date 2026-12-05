@@ -14,6 +14,8 @@ import type { SmsSender } from './sms/sender.ts';
 import { userRoutes } from './users/routes.ts';
 import { settingsRoutes } from './admin/settings-routes.ts';
 import { carRoutes } from './cars/routes.ts';
+import { driverRoutes } from './drivers/routes.ts';
+import { adminDriverRoutes } from './admin/driver-routes.ts';
 
 export type Deps = {
   config: Config;
@@ -55,6 +57,8 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   userRoutes(app, deps);
   settingsRoutes(app, deps);
   carRoutes(app, deps);
+  driverRoutes(app, deps);
+  adminDriverRoutes(app, deps);
 
   return app;
 }

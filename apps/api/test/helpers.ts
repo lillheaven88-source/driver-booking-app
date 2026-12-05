@@ -52,3 +52,28 @@ export async function verifiedCustomer(app: any, db: any, email?: string) {
   verifyPhone(db, c.user.id);
   return c;
 }
+
+export function multipartFile(buf: Buffer, filename: string, mime: string) {
+  const boundary = '----dilbertest' + Math.random().toString(16).slice(2);
+  const head = Buffer.from(
+    `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: ${mime}\r\n\r\n`,
+  );
+  const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
+  return { payload: Buffer.concat([head, buf, tail]), headers: { 'content-type': `multipart/form-data; boundary=${boundary}` } };
+}
+
+export const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 7)]);
+
+/** Creates a driver with complete profile + docs, approved by an admin. */
+export async function approvedDriver(app: any, db: any, opts: { email?: string; transmissions?: string[] } = {}) {
+  const d = await loginAs(app, 'driver', opts.email);
+  verifyPhone(db, d.user.id, '+919800000' + String(Math.floor(Math.random() * 900) + 100));
+  await app.inject({ method: 'PUT', url: '/driver/profile', headers: d.h, payload: { licenceNo: 'KA0120200001234', transmissions: opts.transmissions ?? ['manual', 'automatic'] } });
+  for (const kind of ['photo', 'licence', 'aadhaar']) {
+    const mp = multipartFile(JPEG, `${kind}.jpg`, 'image/jpeg');
+    const r = await app.inject({ method: 'POST', url: `/driver/documents/${kind}`, headers: { ...d.h, ...mp.headers }, payload: mp.payload });
+    if (r.statusCode !== 200) throw new Error(`upload failed ${r.body}`);
+  }
+  db.prepare("UPDATE driver_profiles SET approval_status='approved' WHERE user_id=?").run(d.user.id);
+  return d;
+}
