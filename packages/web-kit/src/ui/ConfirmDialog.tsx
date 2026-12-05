@@ -14,21 +14,24 @@ export function ConfirmDialog(props: {
   const { t } = useTranslation();
   const id = useId();
   const confirmRef = useRef<HTMLButtonElement>(null);
-  const { open, onCancel } = props;
+  const { open } = props;
+  // Latest onCancel without re-running the focus effect on every parent render.
+  const cancelRef = useRef(props.onCancel);
+  cancelRef.current = props.onCancel;
 
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     confirmRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
+      if (e.key === 'Escape') cancelRef.current();
     };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
       prev?.focus?.();
     };
-  }, [open, onCancel]);
+  }, [open]);
 
   if (!props.open) return null;
   return (

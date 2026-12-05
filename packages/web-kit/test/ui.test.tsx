@@ -54,3 +54,18 @@ test('StatusPill labels the state', () => {
   render(<StatusPill state="awaiting_payment" />);
   expect(screen.getByText('Extra due')).toHaveClass('pill-awaiting_payment');
 });
+
+test('ConfirmDialog keeps focus in a field while the parent re-renders', async () => {
+  function Host() {
+    const [v, setV] = (globalThis as any).React_useState('');
+    return (
+      <ConfirmDialog open title="Reject" body={<input aria-label="reason" value={v} onChange={(e) => setV(e.target.value)} />} confirmLabel="Reject" onConfirm={() => {}} onCancel={() => {}} />
+    );
+  }
+  const { useState } = await import('react');
+  (globalThis as any).React_useState = useState;
+  render(<Host />);
+  await userEvent.click(screen.getByLabelText('reason'));
+  await userEvent.keyboard('Blurry');
+  expect(screen.getByLabelText('reason')).toHaveValue('Blurry');
+});
