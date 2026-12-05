@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
+import { JobTakeover } from './components/JobTakeover.tsx';
+import { HomeScreen } from './screens/HomeScreen.tsx';
 
-/** Screens added by later tasks (home, job, earnings) and the job takeover overlay. */
-export const routes: Record<string, ReactNode> = {};
-export const overlay: ReactNode = null;
+export const routes: Record<string, ReactNode> = {
+  '/': <HomeScreen />,
+};
+export const overlay: ReactNode = <JobTakeover />;
