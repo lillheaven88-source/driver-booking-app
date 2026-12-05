@@ -24,7 +24,7 @@ export const devToolsEnabled = (config: Config, paymentsMode: string) => config.
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
   // Fail closed: anything other than an explicit development/test value is production.
   const nodeEnv = env.NODE_ENV === 'development' || env.NODE_ENV === 'test' ? env.NODE_ENV : 'production';
-  const docsEncKeyHex = env.DOCS_ENC_KEY ?? (nodeEnv === 'production' ? '' : '0'.repeat(64));
+  const docsEncKeyHex = env.DOCS_ENC_KEY || (nodeEnv === 'production' ? '' : '0'.repeat(64));
   if (!/^[0-9a-fA-F]{64}$/.test(docsEncKeyHex)) {
     throw new Error('DOCS_ENC_KEY must be 64 hex characters (32 bytes)');
   }

@@ -25,3 +25,7 @@ test('unknown route returns 404 json', async () => {
   const res = await app.inject({ method: 'GET', url: '/nope' });
   expect(res.statusCode).toBe(404);
 });
+
+test('empty DOCS_ENC_KEY in development falls back to the dev key', () => {
+  expect(loadConfig({ NODE_ENV: 'development', DOCS_ENC_KEY: '' }).docsEncKeyHex).toHaveLength(64);
+});
