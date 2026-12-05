@@ -19,7 +19,7 @@ export function adminDriverRoutes(app: FastifyInstance, deps: Deps) {
   app.get<{ Querystring: { status?: string } }>('/admin/drivers', { preHandler: pre }, async (req) => {
     const rows = deps.db
       .prepare(
-        `SELECT u.id, u.name, u.email, u.phone, u.status, p.approval_status AS approvalStatus, p.online, p.dropouts
+        `SELECT u.id, u.name, u.email, u.phone, u.status, p.approval_status AS approvalStatus, p.online, p.dropouts, p.resubmitted
          FROM users u JOIN driver_profiles p ON p.user_id = u.id
          WHERE (? IS NULL OR p.approval_status = ?) ORDER BY u.created_at DESC`,
       )
@@ -42,7 +42,7 @@ export function adminDriverRoutes(app: FastifyInstance, deps: Deps) {
     const { row } = load(req.params.id);
     if (!isComplete(deps.db, row)) throw conflict('profile_incomplete');
     deps.db
-      .prepare("UPDATE driver_profiles SET approval_status='approved', reject_reason=NULL, rejected_at=NULL WHERE user_id=?")
+      .prepare("UPDATE driver_profiles SET approval_status='approved', reject_reason=NULL, rejected_at=NULL, resubmitted=0 WHERE user_id=?")
       .run(row.user_id);
     return { ok: true };
   });
@@ -51,7 +51,7 @@ export function adminDriverRoutes(app: FastifyInstance, deps: Deps) {
     const { reason } = z.object({ reason: z.string().trim().min(1).max(500) }).parse(req.body);
     const { row } = load(req.params.id);
     deps.db
-      .prepare("UPDATE driver_profiles SET approval_status='rejected', reject_reason=?, rejected_at=?, online=0 WHERE user_id=?")
+      .prepare("UPDATE driver_profiles SET approval_status='rejected', reject_reason=?, rejected_at=?, online=0, resubmitted=0 WHERE user_id=?")
       .run(reason, deps.clock.now(), row.user_id);
     return { ok: true };
   });

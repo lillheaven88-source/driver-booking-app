@@ -49,7 +49,7 @@ export function saveDocument(deps: Deps, driverId: string, kind: DocKind, mime: 
   return id;
 }
 
-export function readDocument(deps: Deps, docId: string, adminId: string): { mime: string; data: Buffer } {
+export function readDocument(deps: Deps, docId: string, viewerId: string): { mime: string; data: Buffer } {
   const r = deps.db.prepare('SELECT * FROM driver_documents WHERE id = ?').get(docId) as
     | { id: string; mime: string; iv: string; auth_tag: string }
     | undefined;
@@ -57,7 +57,7 @@ export function readDocument(deps: Deps, docId: string, adminId: string): { mime
   const data = decryptBuffer(readFileSync(fileOf(deps, r.id)), r.iv, r.auth_tag, deps.config.docsEncKeyHex);
   deps.db
     .prepare('INSERT INTO doc_access_log (id, document_id, admin_id, at) VALUES (?, ?, ?, ?)')
-    .run(newId('dal'), r.id, adminId, deps.clock.now());
+    .run(newId('dal'), r.id, viewerId, deps.clock.now());
   return { mime: r.mime, data };
 }
 

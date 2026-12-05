@@ -44,7 +44,9 @@ export function adminOpsRoutes(app: FastifyInstance, deps: Deps, services: Servi
       offers: q('SELECT driver_id AS driverId, round, status, created_at AS createdAt FROM booking_offers WHERE booking_id = ? ORDER BY created_at'),
       payments: q('SELECT kind, order_id AS orderId, payment_id AS paymentId, amount_paise AS amountPaise, status, created_at AS createdAt FROM payments WHERE booking_id = ? ORDER BY created_at'),
       refunds: q(
-        `SELECT r.refund_id AS refundId, r.amount_paise AS amountPaise, r.created_at AS createdAt FROM refunds r
+        `SELECT r.id, r.refund_id AS refundId, r.amount_paise AS amountPaise, r.created_at AS createdAt,
+           CASE r.refund_id WHEN 'pending' THEN 'pending' WHEN 'failed' THEN 'failed' ELSE 'done' END AS status
+         FROM refunds r
          JOIN payments p ON p.payment_id = r.payment_id WHERE p.booking_id = ?`,
       ),
     };

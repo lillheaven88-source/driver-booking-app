@@ -7,6 +7,7 @@ import { notFound } from '../lib/errors.ts';
 import { getUser, type User } from '../users/repo.ts';
 import { getBookingRow, toBooking, type Booking } from './repo.ts';
 import { requireVerifiedPhone } from '../users/routes.ts';
+import { readDocument } from '../drivers/docs-store.ts';
 
 const CreateBody = z.object({
   carId: z.string(),
@@ -21,14 +22,22 @@ const SHOW_DRIVER = ['assigned', 'arriving', 'in_progress', 'awaiting_payment', 
 const SHOW_CONTACT = ['assigned', 'arriving', 'in_progress'];
 
 export function bookingView(deps: Deps, b: Booking, viewer: User) {
-  const { otp, ...rest } = b;
+  const { otp, pricing: snap, ...rest } = b;
   const base = { ...rest, car: getCar(deps.db, b.carId) };
+  const pricing = {
+    hourlyRatePaise: snap.hourlyRatePaise,
+    nightSurchargePerHourPaise: snap.nightSurchargePerHourPaise,
+    nightStartHour: snap.nightStartHour,
+    nightEndHour: snap.nightEndHour,
+    minHours: snap.minHours,
+    commissionPct: snap.commissionPct,
+  };
   if (viewer.role === 'driver') {
     const c = getUser(deps.db, b.customerId);
     return { ...base, customer: SHOW_CONTACT.includes(b.state) ? person(c) : c ? { id: c.id, name: c.name } : null };
   }
   const driver = b.driverId && SHOW_DRIVER.includes(b.state) ? person(getUser(deps.db, b.driverId)) : null;
-  return { ...base, otp, driver, customer: viewer.role === 'admin' ? person(getUser(deps.db, b.customerId)) : undefined };
+  return { ...base, otp, pricing, driver, customer: viewer.role === 'admin' ? person(getUser(deps.db, b.customerId)) : undefined };
 }
 
 export function loadVisibleBooking(deps: Deps, viewer: User, id: string): Booking {
@@ -58,6 +67,23 @@ export function bookingRoutes(app: FastifyInstance, deps: Deps, services: Servic
   app.get<{ Params: { id: string } }>('/bookings/:id', { preHandler: requireRole('customer', 'driver', 'admin') }, async (req) =>
     bookingView(deps, loadVisibleBooking(deps, me(req), req.params.id), me(req)),
   );
+
+  app.get<{ Params: { id: string } }>('/bookings/:id/pay', { preHandler: requireRole('customer') }, async (req) =>
+    services.bookings.upfrontOrder(me(req).id, req.params.id),
+  );
+
+  // The assigned driver's approved face photo, for the booking's customer while the booking is active.
+  app.get<{ Params: { id: string } }>('/bookings/:id/driver-photo', { preHandler: requireRole('customer') }, async (req, reply) => {
+    const r = getBookingRow(deps.db, req.params.id);
+    if (!r || r.customer_id !== me(req).id || !r.driver_id || !SHOW_CONTACT.includes(r.state)) throw notFound();
+    const doc = deps.db
+      .prepare("SELECT id FROM driver_documents WHERE driver_id = ? AND kind = 'photo'")
+      .get(r.driver_id) as { id: string } | undefined;
+    if (!doc) throw notFound('photo_not_found');
+    const file = readDocument(deps, doc.id, me(req).id);
+    reply.header('content-type', file.mime).header('cache-control', 'no-store');
+    return reply.send(file.data);
+  });
 
   app.post<{ Params: { id: string } }>('/bookings/:id/cancel', { preHandler: requireRole('customer') }, async (req) =>
     bookingView(deps, await services.bookings.cancel(me(req), req.params.id), me(req)),

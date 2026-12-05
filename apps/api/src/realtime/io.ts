@@ -65,6 +65,7 @@ export function attachRealtime(httpServer: HttpServer, deps: Deps): { io: Server
       io.to('admins').emit('driver:location', { bookingId, lat, lng });
     },
     adminAlert: (kind: string, payload: object) => void io.to('admins').emit('admin:alert', { kind, ...payload }),
+    driverPresence: (driverId: string, lat: number, lng: number) => void io.to('admins').emit('driver:presence', { driverId, lat, lng }),
   };
   return { io, notifier };
 }

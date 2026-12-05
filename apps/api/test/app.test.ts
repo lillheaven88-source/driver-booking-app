@@ -12,7 +12,7 @@ test('GET /health', async () => {
 
 test('migrations apply once', () => {
   const db = openDb(':memory:');
-  expect(db.prepare('SELECT count(*) AS n FROM schema_migrations').get()).toEqual({ n: 1 });
+  expect(db.prepare('SELECT count(*) AS n FROM schema_migrations').get()).toEqual({ n: 2 });
   expect(db.prepare("SELECT name FROM sqlite_master WHERE name='bookings'").get()).toBeTruthy();
 });
 

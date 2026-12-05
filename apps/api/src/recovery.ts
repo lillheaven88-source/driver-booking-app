@@ -11,14 +11,16 @@ export async function recoverOnBoot(deps: Deps, services: Services): Promise<num
   const { db, clock, notifier } = deps;
   db.prepare("UPDATE booking_offers SET status = 'expired' WHERE status = 'pending'").run();
 
-  const stuck = db.prepare("SELECT id, payment_id, amount_paise FROM refunds WHERE refund_id = 'pending'").all() as {
+  const stuck = db.prepare(`SELECT r.id, r.payment_id, r.amount_paise, p.booking_id FROM refunds r
+     LEFT JOIN payments p ON p.payment_id = r.payment_id WHERE r.refund_id = 'pending'`).all() as {
     id: string;
     payment_id: string;
     amount_paise: number;
+    booking_id: string | null;
   }[];
   for (const r of stuck) {
     db.prepare("UPDATE refunds SET refund_id = 'failed' WHERE id = ?").run(r.id);
-    notifier.adminAlert('refund_unconfirmed', { refundRowId: r.id, paymentId: r.payment_id, amountPaise: r.amount_paise });
+    notifier.adminAlert('refund_unconfirmed', { refundRowId: r.id, bookingId: r.booking_id, paymentId: r.payment_id, amountPaise: r.amount_paise });
   }
 
   const rows = db.prepare("SELECT id FROM bookings WHERE state = 'requested'").all() as { id: string }[];

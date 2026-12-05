@@ -20,6 +20,7 @@ export function updateLocation(deps: Deps, driverId: string, lat: number, lng: n
   deps.db
     .prepare('UPDATE driver_profiles SET last_lat = ?, last_lng = ?, last_seen_at = ? WHERE user_id = ?')
     .run(lat, lng, deps.clock.now(), driverId);
+  deps.notifier.driverPresence(driverId, lat, lng);
   const b = deps.db
     .prepare("SELECT id FROM bookings WHERE driver_id = ? AND state IN ('assigned','arriving','in_progress') LIMIT 1")
     .get(driverId) as { id: string } | undefined;

@@ -49,6 +49,8 @@ export type Booking = {
   startedAt: number | null;
   endedAt: number | null;
   createdAt: number;
+  /** Pricing settings frozen at booking time (never shown to drivers). */
+  pricing: Settings;
 };
 
 export function toBooking(r: BookingRow): Booking {
@@ -70,6 +72,7 @@ export function toBooking(r: BookingRow): Booking {
     startedAt: r.started_at,
     endedAt: r.ended_at,
     createdAt: r.created_at,
+    pricing: JSON.parse(r.price_snapshot) as Settings,
   };
 }
 

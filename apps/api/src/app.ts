@@ -12,6 +12,7 @@ import { authRoutes } from './auth/routes.ts';
 import { bookingRoutes } from './bookings/routes.ts';
 import { BookingService } from './bookings/service.ts';
 import { carRoutes } from './cars/routes.ts';
+import { configRoutes } from './config-routes.ts';
 import type { Config } from './config.ts';
 import type { Db } from './db/index.ts';
 import { driverRoutes } from './drivers/routes.ts';
@@ -86,7 +87,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
       return reply.status(400).send({ code: 'validation', issues: err.issues });
     }
     if (err instanceof HttpError) {
-      return reply.status(err.status).send({ code: err.code, message: err.message });
+      return reply.status(err.status).send({ ...err.extra, code: err.code, message: err.message });
     }
     const status = (err as { statusCode?: number }).statusCode;
     if (status && status < 500) {
@@ -102,6 +103,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
 
   registerAuth(app, deps);
   app.get('/health', async () => ({ ok: true }));
+  configRoutes(app, deps);
   authRoutes(app, deps);
   userRoutes(app, deps);
   settingsRoutes(app, deps);

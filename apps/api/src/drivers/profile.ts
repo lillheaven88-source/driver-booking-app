@@ -16,6 +16,7 @@ export type DriverProfileRow = {
   last_lng: number | null;
   last_seen_at: number | null;
   dropouts: number;
+  resubmitted: number;
 };
 
 export function getProfileRow(db: Db, driverId: string): DriverProfileRow | undefined {
@@ -34,6 +35,7 @@ export function profileView(db: Db, r: DriverProfileRow) {
     online: r.online === 1,
     documents: DOC_KINDS.filter((k) => kinds.includes(k)),
     dropouts: r.dropouts,
+    resubmitted: r.resubmitted === 1,
   };
 }
 
@@ -45,7 +47,14 @@ export function isComplete(db: Db, r: DriverProfileRow): boolean {
 /** incomplete <-> pending_approval as data changes; never touches approved/rejected. */
 export function refreshCompleteness(db: Db, driverId: string) {
   const r = getProfileRow(db, driverId);
-  if (!r || (r.approval_status !== 'incomplete' && r.approval_status !== 'pending_approval')) return;
+  if (!r || r.approval_status === 'approved') return;
   const next = isComplete(db, r) ? 'pending_approval' : 'incomplete';
+  if (r.approval_status === 'rejected') {
+    // Re-application: clears the rejection (and with it the 30-day document purge clock).
+    db.prepare(
+      'UPDATE driver_profiles SET approval_status = ?, reject_reason = NULL, rejected_at = NULL, resubmitted = 1 WHERE user_id = ?',
+    ).run(next, driverId);
+    return;
+  }
   db.prepare('UPDATE driver_profiles SET approval_status = ? WHERE user_id = ?').run(next, driverId);
 }

@@ -17,6 +17,8 @@ export interface Notifier {
   offerWithdrawn(driverId: string, bookingId: string): void;
   driverLocation(bookingId: string, lat: number, lng: number): void;
   adminAlert(kind: string, payload: object): void;
+  /** Every location ping from an online driver (admins' live map). */
+  driverPresence(driverId: string, lat: number, lng: number): void;
 }
 
 export const noopNotifier: Notifier = {
@@ -25,6 +27,7 @@ export const noopNotifier: Notifier = {
   offerWithdrawn() {},
   driverLocation() {},
   adminAlert() {},
+  driverPresence() {},
 };
 
 /** Forwards to a target set later (the socket notifier exists only after the HTTP server starts). */
@@ -44,5 +47,8 @@ export class RelayNotifier implements Notifier {
   }
   adminAlert(kind: string, payload: object) {
     this.target.adminAlert(kind, payload);
+  }
+  driverPresence(driverId: string, lat: number, lng: number) {
+    this.target.driverPresence(driverId, lat, lng);
   }
 }

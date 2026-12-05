@@ -37,6 +37,7 @@ export class FakeNotifier {
   offerWithdrawn(...args: any[]) { this.calls.push({ fn: 'offerWithdrawn', args }); }
   driverLocation(...args: any[]) { this.calls.push({ fn: 'driverLocation', args }); }
   adminAlert(...args: any[]) { this.calls.push({ fn: 'adminAlert', args }); }
+  driverPresence(...args: any[]) { this.calls.push({ fn: 'driverPresence', args }); }
 }
 
 /** Manual timers driven by a FakeClock: tick(ms) advances the clock and fires due callbacks in order. */

@@ -44,7 +44,7 @@ export class TripService {
     if (otp !== r.otp) {
       db.prepare('UPDATE bookings SET otp_attempts = otp_attempts + 1 WHERE id = ?').run(bookingId);
       if (r.otp_attempts + 1 >= MAX_OTP_ATTEMPTS) notifier.adminAlert('otp_lockout', { bookingId, driverId });
-      throw badRequest('wrong_otp');
+      throw badRequest('wrong_otp', 'Wrong code', { triesLeft: Math.max(0, MAX_OTP_ATTEMPTS - (r.otp_attempts + 1)) });
     }
     const b = transition(db, clock, notifier, bookingId, ['arriving'], 'in_progress', driverId, { started_at: clock.now() });
     if (!b) throw conflict('invalid_state');

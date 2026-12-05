@@ -1,0 +1,1 @@
+ALTER TABLE driver_profiles ADD COLUMN resubmitted INTEGER NOT NULL DEFAULT 0;

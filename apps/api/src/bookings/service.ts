@@ -126,6 +126,18 @@ export class BookingService {
     return result.booking;
   }
 
+  /** The open upfront order of an unpaid booking, so checkout can be reopened after a reload. */
+  upfrontOrder(customerId: string, bookingId: string): OrderInfo {
+    const { db, payments } = this.deps;
+    const row = getBookingRow(db, bookingId);
+    if (!row || row.customer_id !== customerId) throw notFound('booking_not_found');
+    const p = db
+      .prepare("SELECT order_id, amount_paise FROM payments WHERE booking_id = ? AND kind = 'upfront' AND status = 'created'")
+      .get(bookingId) as { order_id: string; amount_paise: number } | undefined;
+    if (row.state !== 'pending_payment' || !p) throw conflict('not_payable');
+    return { orderId: p.order_id, amountPaise: p.amount_paise, keyId: payments.keyId, mode: payments.mode };
+  }
+
   async cancel(actor: User, bookingId: string): Promise<Booking> {
     const { db, clock, notifier } = this.deps;
     const row = getBookingRow(db, bookingId);
