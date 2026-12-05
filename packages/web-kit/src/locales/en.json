@@ -221,7 +221,8 @@
     "noEntries": "No earnings yet.",
     "earning": "Trip",
     "adjustment": "Adjustment",
-    "payout": "Payout"
+    "payout": "Payout",
+    "keepOpenNav": "Keep Dilber open — check the route, then switch back so the customer can see you coming."
   },
   "admin": {
     "title": "Dilber ops",

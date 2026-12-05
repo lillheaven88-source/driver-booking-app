@@ -66,7 +66,11 @@ export function createOnlineController(deps: {
       hiddenAt = deps.now();
       return;
     }
-    if (hiddenAt != null && deps.now() - hiddenAt > HIDDEN_WARN_MS) set({ missedWhileHidden: true });
+    if (hiddenAt != null && deps.now() - hiddenAt > HIDDEN_WARN_MS) {
+      set({ missedWhileHidden: true });
+      // The server marks silent drivers offline after a couple of minutes: register again.
+      if (last) void deps.post('/driver/online', { lat: last.lat, lng: last.lng }).catch(() => undefined);
+    }
     hiddenAt = null;
     void acquireLock();
   };
@@ -107,6 +111,10 @@ export function createOnlineController(deps: {
       lock = null;
       set({ online: false, missedWhileHidden: false });
       await deps.post('/driver/offline', {});
+    },
+    /** Keep location flowing during an active job (e.g. after a reload), without the online button. */
+    async ensureTracking() {
+      if (!state.online) await this.goOnline();
     },
     dismissMissed() {
       set({ missedWhileHidden: false });

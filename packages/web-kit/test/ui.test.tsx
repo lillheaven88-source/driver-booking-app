@@ -77,3 +77,12 @@ test('OtpInput accepts a whole code pasted or autofilled into the first box', as
   await userEvent.paste('4827');
   expect(onComplete).toHaveBeenCalledWith('4827');
 });
+
+test('danger dialogs focus Cancel, show errors inside, and ignore cancel while busy', async () => {
+  const onCancel = vi.fn();
+  render(<ConfirmDialog open danger busy title="Refund ₹400?" confirmLabel="Refund" error="Gateway down" onConfirm={() => {}} onCancel={onCancel} />);
+  expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  expect(screen.getByRole('dialog')).toHaveTextContent('Gateway down');
+  await userEvent.keyboard('{Escape}');
+  expect(onCancel).not.toHaveBeenCalled();
+});

@@ -68,3 +68,13 @@ describe('booking detail', () => {
     await waitFor(() => expect(api.called('POST /admin/refunds/rfd_1/retry')).toHaveLength(1));
   });
 });
+
+test('a failed money action shows the error inside the dialog', async () => {
+  showDetail(detail({ state: 'awaiting_payment', startedAt: T0, endedAt: T0 + 3 * H, finalPaise: 60000, extraDuePaise: 20000 }), {
+    'POST /admin/bookings/b1/waive-extra': new (await import('../../../packages/web-kit/test/utils.tsx')).Reply(409, { code: 'invalid_state' }),
+  });
+  await userEvent.click(await screen.findByRole('button', { name: /waive extra/i }));
+  const dialog = screen.getByRole('dialog');
+  await userEvent.click(within(dialog).getByRole('button', { name: /waive extra/i }));
+  expect(await within(dialog).findByText(/isn't possible right now/i)).toBeInTheDocument();
+});

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import { OnboardingScreen } from './screens/OnboardingScreen.tsx';
+import { stopOnline } from './useOnline.ts';
 import type { DriverProfile } from './types.ts';
 
 /** Unapproved drivers can only see onboarding. */
@@ -25,7 +26,7 @@ function Shell({ children, nav = true }: { children: ReactNode; nav?: boolean })
         <span className="wordmark">Dilber</span>
         <span className="row" style={{ gap: 8 }}>
           <span className="pill">{user?.name}</span>
-          <button className="btn btn-ghost btn-sm" onClick={() => void logout()}>{t('common.logout')}</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => void stopOnline().then(logout)}>{t('common.logout')}</button>
         </span>
       </header>
       <main className="app-main">{children}</main>

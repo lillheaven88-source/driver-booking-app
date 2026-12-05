@@ -15,10 +15,14 @@ export function BookingDetailScreen() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['admin', 'booking', id], queryFn: () => api<BookingDetail>(`/admin/bookings/${id}`) });
-  const [action, setAction] = useState<Action>(null);
+  const [action, setActionRaw] = useState<Action>(null);
   const [endInput, setEndInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const setAction = (a: Action) => {
+    setError(null);
+    setActionRaw(a);
+  };
 
   if (q.isPending) return <Spinner />;
   if (q.isError) return <ErrorNote message={errorMessage(q.error, t)} />;
@@ -102,14 +106,14 @@ export function BookingDetailScreen() {
         </div>
       </div>
 
-      <ConfirmDialog open={action === 'cancel'} title={t('admin.cancelRefundTitle', { amount: formatRupees(b.upfrontPaise) })} body={t('admin.cancelRefundBody')} confirmLabel={t('admin.cancelRefund')} danger busy={busy}
+      <ConfirmDialog open={action === 'cancel'} title={t('admin.cancelRefundTitle', { amount: formatRupees(b.upfrontPaise) })} body={t('admin.cancelRefundBody')} confirmLabel={t('admin.cancelRefund')} danger busy={busy} error={error}
         onConfirm={() => void run(`/admin/bookings/${id}/cancel`)} onCancel={() => setAction(null)} />
-      <ConfirmDialog open={action === 'requeue'} title={t('admin.requeueTitle')} body={t('admin.requeueBody')} confirmLabel={t('admin.requeue')} busy={busy}
+      <ConfirmDialog open={action === 'requeue'} title={t('admin.requeueTitle')} body={t('admin.requeueBody')} confirmLabel={t('admin.requeue')} busy={busy} error={error}
         onConfirm={() => void run(`/admin/bookings/${id}/requeue`)} onCancel={() => setAction(null)} />
-      <ConfirmDialog open={action === 'waive'} title={t('admin.waiveTitle', { amount: formatRupees(b.extraDuePaise) })} body={t('admin.waiveBody')} confirmLabel={t('admin.waive')} danger busy={busy}
+      <ConfirmDialog open={action === 'waive'} title={t('admin.waiveTitle', { amount: formatRupees(b.extraDuePaise) })} body={t('admin.waiveBody')} confirmLabel={t('admin.waive')} danger busy={busy} error={error}
         onConfirm={() => void run(`/admin/bookings/${id}/waive-extra`)} onCancel={() => setAction(null)} />
       {typeof action === 'object' && action && (
-        <ConfirmDialog open title={t('admin.retryRefundTitle', { amount: formatRupees(action.amountPaise) })} confirmLabel={t('admin.retryRefund')} busy={busy}
+        <ConfirmDialog open title={t('admin.retryRefundTitle', { amount: formatRupees(action.amountPaise) })} confirmLabel={t('admin.retryRefund')} busy={busy} error={error}
           onConfirm={() => void run(`/admin/refunds/${action.retry}/retry`)} onCancel={() => setAction(null)} />
       )}
       <ConfirmDialog
@@ -128,6 +132,7 @@ export function BookingDetailScreen() {
         }
         confirmLabel={t('admin.adjustEnd')}
         busy={busy || !validEnd}
+        error={error}
         onConfirm={() => void run(`/admin/bookings/${id}/adjust-end`, { endedAt: newEnd })}
         onCancel={() => setAction(null)}
       />

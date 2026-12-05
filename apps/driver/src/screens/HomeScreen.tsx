@@ -5,12 +5,16 @@ import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router';
 import { unlockAudio } from '../alert.ts';
 import type { DriverBooking, DriverProfile, Earnings } from '../types.ts';
-import { useOnline } from '../useOnline.ts';
+import { getTestLocation, setTestLocation as saveTestLocation, useOnline } from '../useOnline.ts';
 
 export function HomeScreen() {
   const { t } = useTranslation();
   const cfg = usePublicConfig();
-  const [testLocation, setTestLocation] = useState(false);
+  const [testLocation, setTestLocationState] = useState(getTestLocation);
+  const setTestLocation = (on: boolean) => {
+    saveTestLocation(on);
+    setTestLocationState(on);
+  };
   const { controller, state } = useOnline(testLocation);
   const current = useQuery({ queryKey: ['driver', 'current'], queryFn: () => api<DriverBooking | null>('/driver/bookings/current') });
   const earnings = useQuery({ queryKey: ['driver', 'earnings'], queryFn: () => api<Earnings>('/driver/earnings') });

@@ -89,3 +89,34 @@ describe('online controller', () => {
     expect(s.c.state.online).toBe(false);
   });
 });
+
+describe('review fixes', () => {
+  test('returning from the background re-registers online with the server', async () => {
+    const s = setup();
+    await s.c.goOnline();
+    s.post.mockClear();
+    s.setVisibility('hidden');
+    s.advance(10_000);
+    s.setVisibility('visible');
+    await Promise.resolve();
+    expect(s.post).toHaveBeenCalledWith('/driver/online', expect.objectContaining({ lat: expect.any(Number), lng: expect.any(Number) }));
+  });
+
+  test('ensureTracking goes online only when not already online', async () => {
+    const s = setup();
+    await s.c.ensureTracking();
+    expect(s.post).toHaveBeenCalledTimes(1);
+    await s.c.ensureTracking();
+    expect(s.post).toHaveBeenCalledTimes(1);
+  });
+});
+
+test('stopOnline goes offline and drops the page controller (logout)', async () => {
+  vi.resetModules();
+  const post = vi.fn().mockResolvedValue({});
+  vi.doMock('@dilber/web-kit', () => ({ api: (p: string, o: any) => post(p, o?.body), useSocket: () => ({ socket: null }) }));
+  const mod = await import('../src/useOnline.ts');
+  await mod.stopOnline();
+  expect(post).toHaveBeenCalledWith('/driver/offline', {});
+  vi.doUnmock('@dilber/web-kit');
+});

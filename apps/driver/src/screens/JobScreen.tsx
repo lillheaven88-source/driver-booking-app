@@ -1,10 +1,13 @@
 import { api, ApiError, ConfirmDialog, errorMessage, ErrorNote, formatClock, formatRupees, OtpInput, Spinner, SUPPORT_PHONE, Timer } from '@dilber/web-kit';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { DropoutSheet } from '../components/DropoutSheet.tsx';
 import type { DriverBooking, Earnings } from '../types.ts';
+import { useOnline } from '../useOnline.ts';
+
+const TRACKED = ['assigned', 'arriving', 'in_progress'];
 
 export function JobScreen() {
   const { id = '' } = useParams();
@@ -18,6 +21,14 @@ export function JobScreen() {
   const [dropping, setDropping] = useState(false);
   const [ending, setEnding] = useState(false);
   const [earned, setEarned] = useState<number | null>(null);
+  const { controller } = useOnline();
+  const state = q.data?.state;
+
+  // The server re-matches a booking whose driver goes silent, so location must keep flowing during the job,
+  // including after a reload that lands straight on this screen.
+  useEffect(() => {
+    if (state && TRACKED.includes(state)) controller.ensureTracking().catch(() => setError(t('errors.location_denied')));
+  }, [state, controller, t]);
 
   if (q.isPending) return <Spinner />;
   if (q.isError) return <ErrorNote message={errorMessage(q.error, t)} />;
@@ -82,6 +93,7 @@ export function JobScreen() {
         <>
           {info}
           <a className="btn btn-ghost" href={mapsUrl} target="_blank" rel="noreferrer">🗺 {t('driver.navigate')}</a>
+          <p className="muted center" style={{ fontSize: 12, margin: 0 }}>{t('driver.keepOpenNav')}</p>
           {callLink}
           <button className="btn btn-accent" disabled={busy} onClick={() => void safe(() => act('arrived'))}>{t('driver.arrivedBtn')}</button>
           <button className="btn btn-ghost" disabled={busy} onClick={() => setDropping(true)}>{t('driver.cantMakeIt')}</button>

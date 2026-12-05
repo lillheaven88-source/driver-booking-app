@@ -1,5 +1,5 @@
 import { api, errorMessage, formatRupees, useNow, useSocket, useSocketEvent } from '@dilber/web-kit';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { startRing, stopRing } from '../alert.ts';
@@ -15,29 +15,34 @@ export function JobTakeover() {
   const [closed, setClosed] = useState<Closed>(null);
   const [busy, setBusy] = useState(false);
   const now = useNow(250, Date.now);
+  const offerRef = useRef<Offer | null>(null);
+  offerRef.current = offer;
 
   // Pick up a pending offer on mount and after reconnects (sockets are only a hint).
   useEffect(() => {
     api<Offer[]>('/driver/offers')
       .then((list) => {
+        const cur = offerRef.current;
+        if (cur && !list.some((o) => o.bookingId === cur.bookingId)) {
+          // Withdrawn while we were disconnected.
+          setOffer(null);
+          setClosed({ message: t('driver.jobTaken') });
+        }
         const newest = list.sort((a, b) => b.expiresAt - a.expiresAt)[0];
         if (newest && newest.expiresAt > Date.now()) setOffer(newest);
       })
       .catch(() => undefined);
-  }, [connected]);
+  }, [connected]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useSocketEvent<Offer>('offer:new', (o) => {
     setClosed(null);
     setOffer(o);
   });
   useSocketEvent<{ bookingId: string }>('offer:withdrawn', (p) => {
-    setOffer((cur) => {
-      if (cur?.bookingId === p.bookingId && !busy) {
-        setClosed({ message: t('driver.jobTaken') });
-        return null;
-      }
-      return cur;
-    });
+    if (offerRef.current?.bookingId === p.bookingId && !busy) {
+      setOffer(null);
+      setClosed({ message: t('driver.jobTaken') });
+    }
   });
 
   const expired = offer != null && now >= offer.expiresAt;
