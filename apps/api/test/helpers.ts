@@ -41,3 +41,14 @@ export async function loginAs(app: any, role: 'customer' | 'driver' | 'admin', e
   const { token, user } = res.json();
   return { token, user, h: { authorization: `Bearer ${token}` } };
 }
+
+/** Marks the user's phone verified directly in the DB. */
+export function verifyPhone(db: any, userId: string, phone = '+919876543210') {
+  db.prepare('UPDATE users SET phone = ?, phone_verified = 1 WHERE id = ?').run(phone, userId);
+}
+
+export async function verifiedCustomer(app: any, db: any, email?: string) {
+  const c = await loginAs(app, 'customer', email);
+  verifyPhone(db, c.user.id);
+  return c;
+}
