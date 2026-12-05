@@ -143,6 +143,7 @@
     "driverCard": "Driver",
     "verifiedDriver": "Verified driver",
     "testPay": "Pay (test)",
-    "testPayHint": "Test mode: no real money is taken."
+    "testPayHint": "Test mode: no real money is taken.",
+    "cancelledRefund": "If you had paid, the full amount is being refunded to your original payment method."
   }
 }
