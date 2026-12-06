@@ -23,7 +23,7 @@ function Shell({ children, nav = true }: { children: ReactNode; nav?: boolean })
     <div className="app">
       <ConnectionBanner />
       <header className="app-header">
-        <span className="wordmark">Dilber</span>
+        <span className="wordmark">Driven On Demand</span>
         <span className="row" style={{ gap: 8 }}>
           <span className="pill">{user?.name}</span>
           <button className="btn btn-ghost btn-sm" onClick={() => void stopOnline().then(logout)}>{t('common.logout')}</button>

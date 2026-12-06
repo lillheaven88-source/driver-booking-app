@@ -13,7 +13,7 @@ const profile = (o: object = {}) => ({ licenceNo: null, transmissions: [], appro
 test('incomplete shows checklist with uploaded items ticked', async () => {
   mockApi({ 'GET /driver/profile': profile({ documents: ['photo'] }) });
   renderApp(<OnboardingScreen />);
-  expect(await screen.findByText(/become a dilber driver/i)).toBeInTheDocument();
+  expect(await screen.findByText(/become a driven on demand driver/i)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /replace your photo/i })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /upload driving licence/i })).toBeInTheDocument();
 });

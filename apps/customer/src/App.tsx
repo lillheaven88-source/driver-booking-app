@@ -11,7 +11,7 @@ function Shell({ children }: { children: ReactNode }) {
     <div className="app">
       <ConnectionBanner />
       <header className="app-header">
-        <span className="wordmark">Dilber</span>
+        <span className="wordmark">Driven On Demand</span>
         <button className="btn btn-ghost btn-sm" onClick={() => void logout()}>{t('common.logout')}</button>
       </header>
       <main className="app-main">{children}</main>

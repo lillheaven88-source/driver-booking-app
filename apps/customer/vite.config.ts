@@ -8,8 +8,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Dilber',
-        short_name: 'Dilber',
+        name: 'Driven On Demand',
+        short_name: 'Driven On Demand',
         description: 'Book a professional driver for your own car',
         theme_color: '#c2522d',
         background_color: '#fbf4ea',

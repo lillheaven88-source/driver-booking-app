@@ -147,10 +147,10 @@
     "cancelledRefund": "If you had paid, the full amount is being refunded to your original payment method."
   },
   "driver": {
-    "tagline": "Drive with Dilber",
+    "tagline": "Drive with Driven On Demand",
     "navHome": "Home",
     "navEarnings": "Earnings",
-    "onboardingTitle": "Become a Dilber driver",
+    "onboardingTitle": "Become a Driven On Demand driver",
     "onboardingHint": "Add your licence and photos. We review every driver before their first job.",
     "licenceNo": "Driving licence number",
     "canDrive": "I can drive",
@@ -222,10 +222,10 @@
     "earning": "Trip",
     "adjustment": "Adjustment",
     "payout": "Payout",
-    "keepOpenNav": "Keep Dilber open — check the route, then switch back so the customer can see you coming."
+    "keepOpenNav": "Keep Driven On Demand open — check the route, then switch back so the customer can see you coming."
   },
   "admin": {
-    "title": "Dilber ops",
+    "title": "Driven On Demand ops",
     "navLive": "Live",
     "navBookings": "Bookings",
     "navDrivers": "Drivers",

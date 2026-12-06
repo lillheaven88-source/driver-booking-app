@@ -1,4 +1,4 @@
-/** Product names in one place (the brand is still a placeholder). */
-export const APP_NAME = 'Dilber';
-export const DRIVER_APP_NAME = 'Dilber Driver';
+/** Product names in one place (brand: Driven On Demand). */
+export const APP_NAME = 'Driven On Demand';
+export const DRIVER_APP_NAME = 'Driven On Demand Driver';
 export const SUPPORT_PHONE = '+910000000000';

@@ -8,9 +8,9 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Dilber Driver',
-        short_name: 'Dilber Driver',
-        description: 'Jobs for Dilber drivers',
+        name: 'Driven On Demand Driver',
+        short_name: 'Driven On Demand Driver',
+        description: 'Jobs for Driven On Demand drivers',
         theme_color: '#c2522d',
         background_color: '#fbf4ea',
         display: 'standalone',

@@ -42,7 +42,7 @@ const sweep = setInterval(() => {
 const purge = setInterval(() => purgeRejectedDocuments(deps), 24 * 3600_000);
 purgeRejectedDocuments(deps);
 
-console.log(`dilber api listening on 127.0.0.1:${config.port} (payments: ${deps.payments.mode}, env: ${config.nodeEnv})`);
+console.log(`Driven On Demand api listening on 127.0.0.1:${config.port} (payments: ${deps.payments.mode}, env: ${config.nodeEnv})`);
 
 const shutdown = async () => {
   clearInterval(sweep);

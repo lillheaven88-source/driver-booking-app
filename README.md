@@ -1,4 +1,4 @@
-# Dilber — on-demand driver booking (v1)
+# Driven On Demand — on-demand driver booking (v1)
 
 Customers book a professional driver to drive **their own car**, by the hour, in Bangalore.
 Design: [docs/superpowers/specs/2026-12-05-driver-booking-mvp-design.md](docs/superpowers/specs/2026-12-05-driver-booking-mvp-design.md)

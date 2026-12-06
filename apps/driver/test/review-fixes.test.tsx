@@ -24,7 +24,7 @@ test('an active job keeps location tracking running (e.g. after a reload)', asyn
   renderApp(<AuthProvider role="driver"><JobScreen /></AuthProvider>, { path: '/job/:id', route: '/job/bkg_1' });
   await screen.findByRole('button', { name: /i've arrived/i });
   await waitFor(() => expect(ensureTracking).toHaveBeenCalled());
-  expect(screen.getByText(/keep dilber open/i)).toBeInTheDocument();
+  expect(screen.getByText(/keep driven on demand open/i)).toBeInTheDocument();
 });
 
 test('an offer withdrawn while disconnected closes after the reconnect refetch', async () => {
