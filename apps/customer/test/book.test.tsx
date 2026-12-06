@@ -55,6 +55,13 @@ test('no car shows an add-car link', async () => {
   expect(await screen.findByRole('link', { name: /add your car/i })).toHaveAttribute('href', '/cars');
 });
 
+test('without a car, the disabled button says why', async () => {
+  mockApi(base({ 'GET /cars': [] }));
+  renderApp(<BookScreen />);
+  expect(await screen.findByRole('button', { name: /find a driver/i })).toBeDisabled();
+  expect(screen.getByText(/add your car first/i)).toBeInTheDocument();
+});
+
 test('submit creates the booking, pays with mock and opens the booking', async () => {
   const api = mockApi(
     base({

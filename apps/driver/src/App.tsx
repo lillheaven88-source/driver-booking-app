@@ -1,4 +1,4 @@
-import { api, ConnectionBanner, DRIVER_APP_NAME, LoginScreen, RequireAuth, Spinner, useAuth, VerifyPhoneScreen } from '@dilber/web-kit';
+import { api, ConnectionBanner, DRIVER_APP_NAME, LoginScreen, RequireAuth, RoadIcon, Spinner, WalletIcon, useAuth, VerifyPhoneScreen } from '@dilber/web-kit';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -32,8 +32,8 @@ function Shell({ children, nav = true }: { children: ReactNode; nav?: boolean })
       <main className="app-main">{children}</main>
       {nav && (
         <nav className="bottom-nav">
-          <NavLink to="/" end>{t('driver.navHome')}</NavLink>
-          <NavLink to="/earnings">{t('driver.navEarnings')}</NavLink>
+          <NavLink to="/" end><RoadIcon />{t('driver.navHome')}</NavLink>
+          <NavLink to="/earnings"><WalletIcon />{t('driver.navEarnings')}</NavLink>
         </nav>
       )}
     </div>

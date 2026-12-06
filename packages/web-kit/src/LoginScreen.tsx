@@ -86,9 +86,9 @@ export function LoginScreen({ title = APP_NAME, subtitle }: { title?: string; su
   return (
     <div className="app">
       <main className="app-main" style={{ justifyContent: 'center', gap: 20 }}>
-        <div className="center">
-          <div className="wordmark" style={{ fontSize: 40 }}>{title}</div>
-          {subtitle && <p className="muted">{subtitle}</p>}
+        <div className="login-hero">
+          <h1 className="wordmark">{title}</h1>
+          {subtitle && <p>{subtitle}</p>}
         </div>
         {cfg.isPending && <div className="spinner" aria-label={t('common.loading')} />}
         {clientId && <div ref={googleDiv} style={{ display: 'flex', justifyContent: 'center' }} />}
@@ -96,9 +96,9 @@ export function LoginScreen({ title = APP_NAME, subtitle }: { title?: string; su
           <form className="card stack" onSubmit={onDev}>
             <div className="field">
               <label htmlFor="dev-email">{t('common.email')}</label>
-              <input id="dev-email" className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input id="dev-email" className="input" type="email" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
-            <button className="btn btn-ghost" disabled={busy}>{t('common.devLogin')}</button>
+            <button className="btn btn-accent" disabled={busy || !email.trim()}>{t('common.devLogin')}</button>
             <span className="muted" style={{ fontSize: 12 }}>{t('common.devLoginHint')}</span>
           </form>
         )}

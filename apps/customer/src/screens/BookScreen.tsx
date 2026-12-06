@@ -71,7 +71,7 @@ export function BookScreen() {
                 ))}
               </select>
             ) : (
-              <Link to="/cars">{t('customer.addYourCar')}</Link>
+              <Link to="/cars" className="btn btn-ghost">{t('customer.addYourCar')}</Link>
             )}
           </div>
         </div>
@@ -86,6 +86,7 @@ export function BookScreen() {
         {price.nightBlocks > 0 && <span className="muted" style={{ fontSize: 13 }}>{t('customer.nightIncluded')}</span>}
         <ErrorNote message={error} />
         <button className="btn btn-accent" disabled={busy || !carId} onClick={() => void submit()}>{t('customer.findDriver')}</button>
+        {!cars.data!.length && <span className="muted center" style={{ fontSize: 14 }}>{t('customer.needCarFirst')}</span>}
         <span className="muted center" style={{ fontSize: 12 }}>{t('customer.reassure')}</span>
       </div>
     </>

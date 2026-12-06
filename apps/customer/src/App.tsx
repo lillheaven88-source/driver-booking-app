@@ -1,4 +1,4 @@
-import { ConnectionBanner, LoginScreen, RequireAuth, useAuth, VerifyPhoneScreen } from '@dilber/web-kit';
+import { CarIcon, ClockIcon, ConnectionBanner, LoginScreen, SteeringIcon, RequireAuth, useAuth, VerifyPhoneScreen } from '@dilber/web-kit';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Route, Routes } from 'react-router';
@@ -16,9 +16,9 @@ function Shell({ children }: { children: ReactNode }) {
       </header>
       <main className="app-main">{children}</main>
       <nav className="bottom-nav">
-        <NavLink to="/" end>{t('customer.navBook')}</NavLink>
-        <NavLink to="/history">{t('customer.navHistory')}</NavLink>
-        <NavLink to="/cars">{t('customer.navCars')}</NavLink>
+        <NavLink to="/" end><SteeringIcon />{t('customer.navBook')}</NavLink>
+        <NavLink to="/history"><ClockIcon />{t('customer.navHistory')}</NavLink>
+        <NavLink to="/cars"><CarIcon />{t('customer.navCars')}</NavLink>
       </nav>
     </div>
   );

@@ -12,6 +12,7 @@ export * from './VerifyPhoneScreen.tsx';
 export * from './map/geocode.ts';
 export * from './map/MapView.tsx';
 export * from './ui/ConfirmDialog.tsx';
+export * from './ui/icons.tsx';
 export * from './ui/misc.tsx';
 export * from './ui/OtpInput.tsx';
 export * from './ui/OtpTiles.tsx';

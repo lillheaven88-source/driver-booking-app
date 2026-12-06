@@ -67,15 +67,11 @@ export function HomeScreen() {
         onClick={() => void toggle()}
         disabled={busy}
         aria-pressed={state.online}
-        style={{
-          margin: '24px auto 8px', width: 180, height: 180, borderRadius: '50%', border: 0, cursor: 'pointer', fontWeight: 800, fontSize: 22,
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          background: state.online ? 'var(--green)' : 'var(--sand-deep)', color: state.online ? '#fff' : 'var(--ink)',
-          boxShadow: state.online ? '0 0 0 12px rgba(47,125,79,.15), 0 0 0 26px rgba(47,125,79,.07)' : 'none',
-        }}
+        className={`go-switch${state.online ? ' on' : ''}`}
       >
+        <small>{state.online ? t('driver.statusOnline') : t('driver.statusOffline')}</small>
         {state.online ? t('driver.online') : t('driver.offline')}
-        <small style={{ fontWeight: 500, fontSize: 12, marginTop: 4 }}>{state.online ? t('driver.tapOffline') : t('driver.tapOnline')}</small>
+        <small>{state.online ? t('driver.tapOffline') : t('driver.tapOnline')}</small>
       </button>
       {state.online && <p className="center muted" style={{ fontSize: 13, margin: 0 }}>{t('driver.keepOpen')}</p>}
       {askedWhy && !state.online && (
