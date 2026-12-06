@@ -13,6 +13,7 @@ export function VerifyPhoneScreen() {
   const [digits, setDigits] = useState('');
   const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [testCode, setTestCode] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,7 +32,8 @@ export function VerifyPhoneScreen() {
     setError(null);
     const phone = `+91${digits.replace(/\D/g, '')}`;
     try {
-      await api('/me/phone/send', { method: 'POST', body: { phone } });
+      const res = await api<{ ok: true; testCode?: string }>('/me/phone/send', { method: 'POST', body: { phone } });
+      setTestCode(res.testCode ?? null);
       setSentTo(phone);
       setWait(RESEND_SECONDS);
     } catch (err) {
@@ -76,6 +78,7 @@ export function VerifyPhoneScreen() {
         ) : (
           <form className="stack" onSubmit={verify}>
             <p className="muted">{sentTo}</p>
+            {testCode && <p className="card" role="status">{t('common.testCode', { code: testCode })}</p>}
             <div className="field">
               <label htmlFor="code">{t('common.code')}</label>
               <input id="code" className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={6}

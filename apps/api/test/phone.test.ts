@@ -52,6 +52,21 @@ describe('phone verification', () => {
     expect(res.json().code).toBe('otp_expired');
   });
 
+  test('test mode returns the code so it can be shown on screen', async () => {
+    const { app, deps } = await makeTestApp();
+    const { h } = await loginAs(app, 'customer');
+    const res = await send(app, h, '+919876543210');
+    expect(res.json()).toEqual({ ok: true, testCode: lastCode(deps.sms) });
+  });
+
+  test('production never returns the code', async () => {
+    const { app, config } = await makeTestApp();
+    const { h } = await loginAs(app, 'customer'); // dev login only exists outside production
+    config.nodeEnv = 'production';
+    const res = await send(app, h, '+919876543210');
+    expect(res.json()).toEqual({ ok: true });
+  });
+
   test('admins cannot use phone verification', async () => {
     const { app } = await makeTestApp();
     const { h } = await loginAs(app, 'admin');

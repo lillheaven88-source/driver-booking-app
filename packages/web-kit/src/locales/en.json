@@ -23,6 +23,7 @@
     "phone": "Mobile number",
     "sendCode": "Send code",
     "code": "6-digit code",
+    "testCode": "Test mode: your code is {{code}} (no SMS is sent).",
     "verify": "Verify",
     "resendIn": "Resend in {{seconds}} s",
     "resend": "Resend code",

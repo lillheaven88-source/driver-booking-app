@@ -99,4 +99,21 @@ describe('verify phone', () => {
     await userEvent.click(screen.getByRole('button', { name: /verify/i }));
     await waitFor(() => expect(api.called('POST /me/phone/verify')).toHaveLength(2));
   });
+
+  test('test mode shows the code on the page', async () => {
+    mockApi({ 'GET /me': { user: user() }, 'POST /me/phone/send': { ok: true, testCode: '482913' } });
+    renderApp(<AuthProvider role="customer"><VerifyPhoneScreen /></AuthProvider>, { extraRoutes: { '/': <p>x</p> } });
+    await userEvent.type(await screen.findByLabelText(/mobile number/i), '9876543210');
+    await userEvent.click(screen.getByRole('button', { name: /send code/i }));
+    expect(await screen.findByText(/test mode: your code is 482913/i)).toBeInTheDocument();
+  });
+
+  test('no code shown when the server does not send one', async () => {
+    mockApi({ 'GET /me': { user: user() }, 'POST /me/phone/send': { ok: true } });
+    renderApp(<AuthProvider role="customer"><VerifyPhoneScreen /></AuthProvider>, { extraRoutes: { '/': <p>x</p> } });
+    await userEvent.type(await screen.findByLabelText(/mobile number/i), '9876543210');
+    await userEvent.click(screen.getByRole('button', { name: /send code/i }));
+    await screen.findByLabelText(/6-digit code/i);
+    expect(screen.queryByText(/test mode/i)).not.toBeInTheDocument();
+  });
 });

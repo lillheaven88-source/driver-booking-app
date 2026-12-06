@@ -11,7 +11,8 @@ const hash = (code: string) => createHash('sha256').update(code).digest('hex');
 
 type OtpRow = { phone: string; code_hash: string; sent_at: number; expires_at: number; attempts: number };
 
-export async function sendPhoneOtp(deps: Deps, userId: string, phone: string) {
+/** Returns the code so test mode can show it on screen; callers must not expose it in production. */
+export async function sendPhoneOtp(deps: Deps, userId: string, phone: string): Promise<string> {
   if (!PHONE_RE.test(phone)) throw badRequest('invalid_phone');
   const now = deps.clock.now();
   const prev = deps.db.prepare('SELECT * FROM phone_otps WHERE user_id = ?').get(userId) as OtpRow | undefined;
@@ -25,6 +26,7 @@ export async function sendPhoneOtp(deps: Deps, userId: string, phone: string) {
     )
     .run(userId, phone, hash(code), now, now + EXPIRY_MS);
   await deps.sms.send(phone, `Your Driven On Demand code is ${code}`);
+  return code;
 }
 
 export function verifyPhoneOtp(deps: Deps, userId: string, code: string) {
